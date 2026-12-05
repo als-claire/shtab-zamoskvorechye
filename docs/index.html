@@ -29,6 +29,7 @@
 <dialog id="taskDialog"><form id="taskForm"><h2>Добавить задачу</h2><label>Название работы<input id="taskName" maxlength="150" required></label>
 <label>Описание задачи<textarea id="taskDesc" rows="3" maxlength="3000"></textarea></label><label>Адрес (по желанию)<textarea id="taskAddress" rows="2" maxlength="1500"></textarea></label>
 <label>Баллы за задачу<input type="number" id="taskPoints" min="0" max="1000000" step="1" required></label><p class="error" role="status"></p><div class="actions"><button type="button" class="muted" data-close>Отмена</button><button>Создать задачу</button></div></form></dialog>
+<dialog id="deleteTaskDialog"><form id="deleteTaskForm"><h2>Удалить задачу?</h2><p id="deleteTaskName"></p><p id="deleteTaskImpact"></p><p class="error" role="status"></p><div class="actions"><button type="button" class="muted" data-close>Отмена</button><button>Удалить задачу</button></div></form></dialog>
 <dialog id="reviewDialog"><form id="reviewForm"><h2>Принять выполнение</h2><p id="reviewName"></p><fieldset><legend>Кому начислить баллы</legend><div id="recipients"></div></fieldset><p class="error" role="status"></p><div class="actions"><button type="button" class="muted" data-close>Отмена</button><button>Принять выполнение</button></div></form></dialog>
 <dialog id="card"><form id="houseForm"><h2 id="houseTitle"></h2><p id="coords"></p>
 <label class="check"><input type="checkbox" id="visited"> Посетили дом</label>

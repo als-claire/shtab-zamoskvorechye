@@ -50,6 +50,7 @@ function taskCard(task){
     const joined=task.participants.includes(me);
     card.append(taskButton(joined?'Отметить выполненной':'Взять задачу',()=>advance(task,joined?'submit':'join')));
   }
+  if(admin)card.append(deleteTaskButton(task));
   return card;
 }
 function taskLogCard(task){
@@ -60,20 +61,7 @@ function taskLogCard(task){
     card.append(el('p','Принял(а): '+memberName(task.reviewed_by)),
       el('p','Получили по '+fmt(task.points)+' балл.: '+(task.recipients.map(memberName).join(', ')||'никто')));
   }
-  card.append(taskButton('Удалить задачу',async()=>{
-    const impact=task.reviewed_by && task.recipients.length
-      ? 'У каждого получателя будет вычтено '+fmt(task.points)+' балл.' : 'Баллы за задачу ещё никому не начислены.';
-    if(!window.confirm('Удалить задачу «'+task.title+'» из журнала? '+impact))return;
-    if(!demo){
-      let query=db.from('work_tasks').delete().eq('id',task.id);
-      query=task.reviewed_by?query.eq('reviewed_by',task.reviewed_by):query.is('reviewed_by',null);
-      const result=await query.select('id');
-      if(result.error?.code==='42501')throw Error('Для удаления задач выполните в Supabase файл task-log.sql.');
-      const deleted=checked(result);
-      if(!deleted.length){await refresh();throw Error('Запись изменилась или доступ закрыт. Проверьте обновлённый журнал.');}
-    }
-    ++epoch;tasks=tasks.filter(t=>t.id!==task.id);drawTeam();say('Задача удалена. Рейтинг пересчитан.');
-  }));
+  if(admin)card.append(deleteTaskButton(task));
   return card;
 }
 function drawTasks(){
@@ -145,3 +133,37 @@ $('reviewForm').onsubmit=e=>saveForm(e,'reviewDialog',async()=>{
   if(!selected.length&&!window.confirm('Принять задачу без начисления баллов?'))throw Error('Выберите получателей.');
   await advance(task,'accept',selected);
 });
+
+let deletionTarget=null;
+function deleteTaskButton(task){
+  return taskButton('Удалить задачу',()=>{
+    deletionTarget={id:task.id,submitted_by:task.submitted_by,reviewed_by:task.reviewed_by};
+    $('deleteTaskName').textContent=task.title;
+    $('deleteTaskImpact').textContent=task.reviewed_by && task.recipients.length
+      ? 'У каждого получателя будет вычтено '+fmt(task.points)+' балл.' : 'Баллы за эту задачу никому не начислены.';
+    $('deleteTaskDialog').querySelector('.error').textContent='';
+    $('deleteTaskDialog').showModal();
+  });
+}
+$('deleteTaskForm').onsubmit=async event=>{
+  event.preventDefault();
+  const button=event.submitter, dialog=$('deleteTaskDialog'), target=deletionTarget;
+  button.disabled=true;
+  try{
+    if(!admin || !target)throw Error('Для удаления нужны права администратора.');
+    if(!demo){
+      let query=db.from('work_tasks').delete().eq('id',target.id);
+      for(const field of ['submitted_by','reviewed_by']){
+        query=target[field]?query.eq(field,target[field]):query.is(field,null);
+      }
+      const result=await query.select('id');
+      if(result.error?.code==='42501')throw Error('Нет разрешения на удаление. Проверьте права администратора и выполните обновлённый task-log.sql.');
+      const deleted=checked(result);
+      if(!deleted.some(row=>row.id===target.id)){
+        await refresh();throw Error('Удаление не подтверждено. Проверьте актуальность task-log.sql и откройте карточку заново.');
+      }
+    }
+    ++epoch;tasks=tasks.filter(t=>t.id!==target.id);dialog.close();drawTeam();say('Задача удалена. Рейтинг пересчитан.');
+  }catch(error){dialog.querySelector('.error').textContent=error.message;}
+  finally{button.disabled=false;}
+};
