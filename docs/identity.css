@@ -193,14 +193,16 @@ fieldset {border:1px solid var(--line);border-radius:9px;margin:14px 0;padding:1
   gap: 20px;
 }
 .gate-cover span {border-color: var(--sand)}
+/* The photograph, oversized mark and caption form three separate layers. */
 .cover-logo {
-  width: clamp(94px, 12vw, 150px);
-  height: auto;
-  align-self: center;
-  background: var(--paper);
-  padding: 14px;
-  border-radius: 50%;
+  position:absolute; z-index:0; width:117%; max-width:none;
+  height:auto; top:48%; left:67%; transform:translate(-50%, -50%);
 }
+.gate-cover::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(0deg,#172e24ef,transparent 37%);
+}
+.gate-cover strong {text-shadow:0 2px 6px #19322580}
 .account-actions {display:flex;align-items:center;gap:8px}
 .account-actions:has(#leave[hidden]) {display:none}
 #profileTab {
@@ -212,8 +214,28 @@ fieldset {border:1px solid var(--line);border-radius:9px;margin:14px 0;padding:1
 #profileTab[aria-current=page] {text-decoration:underline;text-underline-offset:4px}
 @media (max-width:720px) {
   header {flex-wrap:wrap;gap:8px}
-  .gate-cover {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;min-height:144px}
+  .gate-cover {min-height:185px}
   .gate-cover span {justify-self:start}
-  .cover-logo {grid-column:2;grid-row:1 / 3;width:64px;padding:7px}
+  .cover-logo {width:75%;left:77%}
   .gate-cover strong {grid-column:1;font-size:clamp(1.15rem,4.7vw,1.5rem)}
 }
+
+body {isolation:isolate;min-height:100vh}
+body::before {
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(115deg,#eef1e6e8,#e2e8dadd 55%,#cbd7c5c7),
+             url("district-street.webp") center / cover;
+}
+.metrics article, aside, #map, #filesPage, #gate, dialog, .teamPage, nav {
+  box-shadow:0 3px 8px #2b3e3112,0 12px 30px -12px #253c3055;
+}
+.taskCard,.adminGroup,.teamHead {box-shadow:0 3px 9px #2b3e3115}
+.metrics article {container-type:inline-size;min-width:0;display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;column-gap:8px}
+.metrics .metric-title {
+  grid-column:1 / -1;grid-row:1;margin:0 0 .32em;white-space:nowrap;
+  font:750 10.3cqi/1.14 var(--display-font);letter-spacing:-.035em;
+}
+.metrics .donut {grid-column:2;grid-row:2 / span 3;align-self:start;margin:0}
+.metrics article strong,.metrics .remaining,.metrics article .link {grid-column:1;justify-self:start}
+.metrics .remaining:empty {display:none}
+@media (max-width:680px) {.metrics {flex-direction:column}}

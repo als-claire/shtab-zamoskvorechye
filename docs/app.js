@@ -81,7 +81,7 @@ function drawDonut(key, count, goal) {
   ring.firstElementChild.textContent = known ? Math.round(percent) + '%' : '—';
   $(key + 'Left').textContent = known
     ? 'Из ' + goal + ' · осталось ' + Math.max(0, goal - count)
-    : goal > 0 ? 'Из ' + goal + ' · количество уточняется' : 'Цель уточняется';
+    : goal > 0 ? 'Из ' + goal : '';
 }
 function render(){
   drawTeam();
