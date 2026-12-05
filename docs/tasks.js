@@ -52,6 +52,30 @@ function taskCard(task){
   }
   return card;
 }
+function taskLogCard(task){
+  const card=el('article','','taskCard');
+  card.append(el('strong',task.title),el('p',task.reviewed_by?'Принята':'Сдана · ожидает приёмки'));
+  card.append(el('p','Сдал(а): '+memberName(task.submitted_by)));
+  if(task.reviewed_by){
+    card.append(el('p','Принял(а): '+memberName(task.reviewed_by)),
+      el('p','Получили по '+fmt(task.points)+' балл.: '+(task.recipients.map(memberName).join(', ')||'никто')));
+  }
+  card.append(taskButton('Удалить задачу',async()=>{
+    const impact=task.reviewed_by && task.recipients.length
+      ? 'У каждого получателя будет вычтено '+fmt(task.points)+' балл.' : 'Баллы за задачу ещё никому не начислены.';
+    if(!window.confirm('Удалить задачу «'+task.title+'» из журнала? '+impact))return;
+    if(!demo){
+      let query=db.from('work_tasks').delete().eq('id',task.id);
+      query=task.reviewed_by?query.eq('reviewed_by',task.reviewed_by):query.is('reviewed_by',null);
+      const result=await query.select('id');
+      if(result.error?.code==='42501')throw Error('Для удаления задач выполните в Supabase файл task-log.sql.');
+      const deleted=checked(result);
+      if(!deleted.length){await refresh();throw Error('Запись изменилась или доступ закрыт. Проверьте обновлённый журнал.');}
+    }
+    ++epoch;tasks=tasks.filter(t=>t.id!==task.id);drawTeam();say('Задача удалена. Рейтинг пересчитан.');
+  }));
+  return card;
+}
 function drawTasks(){
   $('migrationInfo').hidden=taskBoardReady;$('openWork').disabled=!taskBoardReady;
   $('openTask').hidden=!admin;$('openTask').disabled=!taskBoardReady;
@@ -59,10 +83,10 @@ function drawTasks(){
   $('reviewShortcut').hidden=!admin||!waiting.length;
   $('reviewShortcut').firstElementChild.textContent='На приёмке: '+waiting.length+' · Открыть задачи';
   const stage=t=>t.reviewed_by?2:t.submitted_by?0:1;
-  const sorted=[...tasks].sort((a,b)=>stage(a)-stage(b)||b.created_at.localeCompare(a.created_at));
+  const sorted=tasks.filter(t=>!admin||!t.reviewed_by).sort((a,b)=>stage(a)-stage(b)||b.created_at.localeCompare(a.created_at));
   $('taskList').replaceChildren(...sorted.map(taskCard));
-  if(!sorted.length&&taskBoardReady)$('taskList').append(el('p','Задач пока нет.'));
-  $('logTitle').textContent=admin?'Журнал работы команды':'Мой журнал работы';
+  if(!sorted.length&&taskBoardReady)$('taskList').append(el('p',admin?'Открытых задач пока нет.':'Задач пока нет.'));
+  $('logTitle').textContent=admin?'Журнал задач и работ команды':'Мой журнал работы';
   const entries=workLog.filter(w=>admin||w.user_id===me).sort((a,b)=>b.day.localeCompare(a.day));
   const rows=entries.map(w=>{
     const row=el('article','','taskCard');
@@ -76,7 +100,13 @@ function drawTasks(){
     }));
     return row;
   });
-  $('workEntries').replaceChildren(...(rows.length?rows:[el('p','Записей пока нет.')]));
+  const journal=[];
+  if(admin){
+    const submitted=tasks.filter(t=>t.submitted_by).sort((a,b)=>b.created_at.localeCompare(a.created_at));
+    journal.push(el('h4','Выполненные задачи'),...(submitted.length?submitted.map(taskLogCard):[el('p','Сданных задач пока нет.')]),el('h4','Записи о работе'));
+  }
+  journal.push(...(rows.length?rows:[el('p','Записей пока нет.')]));
+  $('workEntries').replaceChildren(...journal);
 }
 function openEntry(dialog,form){
   $(form).reset();delete $(form).dataset.key;$(dialog).querySelector('.error').textContent='';
