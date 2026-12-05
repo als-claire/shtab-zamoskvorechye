@@ -230,12 +230,20 @@ body::before {
   box-shadow:0 3px 8px #2b3e3112,0 12px 30px -12px #253c3055;
 }
 .taskCard,.adminGroup,.teamHead {box-shadow:0 3px 9px #2b3e3115}
-.metrics article {container-type:inline-size;min-width:0;display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;column-gap:8px}
+.metrics article {container-type:inline-size;min-width:0}
 .metrics .metric-title {
-  grid-column:1 / -1;grid-row:1;margin:0 0 .32em;white-space:nowrap;
-  font:750 10.3cqi/1.14 var(--display-font);letter-spacing:-.035em;
+  margin:0 0 .45em;white-space:nowrap;
+  font:750 9.7cqi/1.14 var(--display-font);letter-spacing:-.035em;
 }
-.metrics .donut {grid-column:2;grid-row:2 / span 3;align-self:start;margin:0}
-.metrics article strong,.metrics .remaining,.metrics article .link {grid-column:1;justify-self:start}
-.metrics .remaining:empty {display:none}
+.metric-values {
+  display:grid;grid-template-columns:minmax(0,1fr) 40% minmax(0,1fr);
+  gap:2%;align-items:center;text-align:center;padding:1cqi 0 2cqi;
+}
+.metrics .metric-number strong {
+  font-size:min(14cqi,calc(44cqi / var(--digits,3)));line-height:1.05;
+}
+.metric-number > span {color:var(--secondary);font-size:clamp(.75rem,3cqi,1rem)}
+.metrics .donut {float:none;width:100%;margin:0}
+.metrics .donut span {font:750 7.6cqi/1 var(--display-font);font-variant-numeric:tabular-nums}
+.metrics article .link {margin:4px 0 0 auto}
 @media (max-width:680px) {.metrics {flex-direction:column}}

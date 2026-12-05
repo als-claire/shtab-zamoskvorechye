@@ -79,15 +79,16 @@ function drawDonut(key, count, goal) {
   ring.classList.toggle('has-data', known);
   ring.style.setProperty('--share', percent + '%');
   ring.firstElementChild.textContent = known ? Math.round(percent) + '%' : '—';
-  $(key + 'Left').textContent = known
-    ? 'Из ' + goal + ' · осталось ' + Math.max(0, goal - count)
-    : goal > 0 ? 'Из ' + goal : '';
+  ring.setAttribute('aria-label', known ? 'Выполнено ' + Math.round(percent) + '%' : 'Процент пока неизвестен');
+  for (const [id, value] of [[key, count], [key + 'Goal', goal > 0 ? goal : null]]) {
+    const number = $(id);
+    number.textContent = value ?? '—';
+    number.style.setProperty('--digits', number.textContent.length);
+  }
 }
 function render(){
   drawTeam();
-  $('visits').textContent=houses.some(h=>h.visited || h.version>0)?houses.filter(h=>h.visited).length:'—';
-  $('signs').textContent=signatures??'—';
-  drawDonut('visits', houses.filter(h=>h.visited).length, houses.length);
+  drawDonut('visits', houses.length ? houses.filter(h=>h.visited).length : null, houses.length);
   drawDonut('signs', signatures, signatureGoal);
   const query=$('query').value.toLocaleLowerCase('ru').trim();
   const status=$('filter').value;
