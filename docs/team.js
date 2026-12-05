@@ -32,7 +32,7 @@ function drawTeam(){
   $('ranking').replaceChildren();
   for(const p of rows){
     const tr=el('tr','');
-    for(const value of [p.rank,p.name,statusNames[p.status],p.homes,fmt(p.hundredths/100),fmt(p.points)])tr.append(el('td',value));
+    for(const value of [p.rank,p.name+(p.removed_at?' (вне штаба)':''),statusNames[p.status],p.homes,fmt(p.hundredths/100),fmt(p.points)])tr.append(el('td',value));
     if(p.id===me)tr.className='myRank';
     $('ranking').append(tr);
   }
@@ -49,16 +49,19 @@ function drawTeam(){
   $('history').replaceChildren(...own.map(w=>el('li',w.day.split('-').reverse().join('.')+' · '+w.kind+' · '+fmt(Number(w.hours))+' ч')));
   $('emptyHistory').hidden=own.length>0;
   $('adminPanel').hidden=!admin;
+  $('accessPanel').hidden=demo;
+  if(!admin)$('accessList').replaceChildren();
   const selected=$('person').value;
-  $('person').replaceChildren(...profiles.map(p=>selectOption(p.id,p.name)));
-  $('person').value=profiles.some(p=>p.id===selected)?selected:me;
+  $('person').replaceChildren(...profiles.filter(p=>!p.removed_at).map(p=>selectOption(p.id,p.name)));
+  $('person').value=profiles.some(p=>p.id===selected&&!p.removed_at)?selected:me;
   if(!$('roleEdit').matches(':focus'))$('roleEdit').value=profiles.find(p=>p.id===$('person').value)?.status||'supporter';
 }
 function visitPicker(h){
   const ids=new Set(h.visitor_ids||[]);
   $('picker').replaceChildren();
   for(const p of profiles){
-    const input=document.createElement('input');input.type='checkbox';input.value=p.id;input.checked=ids.has(p.id);
+    if(p.removed_at && !ids.has(p.id))continue;
+    const input=document.createElement('input');input.type='checkbox';input.value=p.id;input.checked=ids.has(p.id);input.disabled=Boolean(p.removed_at);
     const label=el('label','','check');label.append(input,document.createTextNode(p.name));$('picker').append(label);
   }
   $('legacyNames').textContent=h.visitors?'Ранее записано: '+h.visitors:'';
@@ -114,3 +117,38 @@ $('demoPerson').onchange=()=>{
   if(!demo)return;
   me=$('demoPerson').value;admin=me==='demo-owner';render();
 };
+
+async function loadAccessList(){
+  const list=$('accessList'), message=$('accessMessage');
+  list.replaceChildren();message.textContent='';
+  try{
+    const rows=checked(await db.rpc('manageable_members'));
+    for(const member of rows){
+      const row=el('div','','fileRow');
+      row.append(el('span',member.label+' · '+(member.is_admin?'Администратор':'Участник')));
+      if(member.id!==me && !member.protected){
+        const actions=el('div','','actions');
+        const options=member.is_admin?[['demote','Снять права администратора']]:[['grant','Дать права администратора']];
+        options.push(['remove','Удалить из штаба']);
+        for(const [operation,title] of options){
+          const button=el('button',title,'muted');
+          button.type='button';
+          button.onclick=async()=>{
+            const detail=operation==='grant'?'Участник сможет одобрять заявки, удалять участников и назначать других администраторов.':
+              operation==='remove'?'Доступ к данным штаба будет закрыт. История работы сохранится.':'Участник сохранит обычный доступ в штаб.';
+            if(!window.confirm(title+' — '+member.label+'?\n'+detail))return;
+            for(const b of actions.querySelectorAll('button'))b.disabled=true;
+            try{
+              checked(await db.rpc('change_member_access',{target:member.id,operation}));
+              await refresh();await loadAccessList();message.textContent='Доступ обновлён.';
+            }catch(error){message.textContent=error.message;for(const b of actions.querySelectorAll('button'))b.disabled=false;}
+          };
+          actions.append(button);
+        }
+        row.append(actions);
+      }
+      list.append(row);
+    }
+  }catch(error){message.textContent=error.code==='PGRST202'?'Для управления доступом выполните manage-members.sql в Supabase.':error.message;}
+}
+$('loadAccess').onclick=loadAccessList;

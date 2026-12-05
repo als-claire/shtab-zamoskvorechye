@@ -26,6 +26,11 @@ function route() {
 }
 async function refresh() {
   const token = ++epoch;
+  if(running && !checked(await db.from('members').select('id').eq('id',me).maybeSingle())){
+    running=false;clearInterval(timer);$('workspace').hidden=true;
+    try{await db.auth.signOut({scope:'local'});}finally{location.reload();}
+    return;
+  }
   const entries = [];
   for (let offset = 0;; offset += 500) {
     const page = checked(await db.from('houses').select('*').order('id').range(offset,offset+499));
