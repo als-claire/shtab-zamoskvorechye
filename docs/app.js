@@ -177,18 +177,74 @@ $('file').onchange=async e=>{
     render();say(demo?'Файл открыт для просмотра в демоверсии.':'Материал загружен.');
   }catch(err){say(err.message);}finally{input.value='';input.disabled=false;}
 };
-$('intro').textContent=configured?'Войдите с аккаунтом, который выдал организатор.':'Можно посмотреть карту и попробовать работу с адресами в демоверсии.';
+async function connectBackend(){if(!db){const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');db=createClient(window.SH_TAB.url,window.SH_TAB.publishableKey,{auth:{persistSession:false,detectSessionInUrl:false}});}}
+$('intro').textContent=configured?'Войдите в штаб или подайте заявку на регистрацию.':'Можно посмотреть карту и попробовать работу с адресами в демоверсии.';
 $('login').hidden=!configured;$('demo').hidden=configured;
 $('demo').onclick=()=>{demo=true;initDemoTeam();houses=(window.DISTRICT||[]).map(([address,lat,lng],id)=>({address,lat,lng,id,version:0,note:'',visited:false}));enter();};
 $('login').onsubmit=async e=>{
   e.preventDefault();const btn=e.submitter;btn.disabled=true;
   try{
-    if(!db){const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');db=createClient(window.SH_TAB.url,window.SH_TAB.publishableKey,{auth:{persistSession:false,detectSessionInUrl:false}});}
-    me=checked(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value})).user.id;
-    $('password').value='';await refresh();if(profiles.some(p=>p.id===me))enter();else registerDialog();
+    await connectBackend();
+    const user=checked(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value})).user;
+    me=user.id;
+    $('password').value='';const member=checked(await db.from('members').select('id').eq('id',me).maybeSingle());
+    if(!member){say('Аккаунт пока не получил доступ. После одобрения войдите снова.');await db.auth.signOut({scope:'local'});return;}
+    await refresh();
+    if(profiles.some(p=>p.id===me))enter();
+    else {registerDialog();$('profileName').value=user.user_metadata?.display_name||'';$('registerStatus').value=user.user_metadata?.requested_status==='candidate'?'candidate':'supporter';}
   }catch{say('Не удалось войти. Проверьте соединение, пароль и доступ к штабу.');}
   finally{btn.disabled=false;}
 };
 $('leave').onclick=async()=>{running=false;clearInterval(timer);++epoch;try{if(db)await db.auth.signOut({scope:'local'});}finally{location.reload();}};
 for(const b of document.querySelectorAll('[data-close]')) b.onclick=()=>b.closest('dialog').close();
 $('query').oninput=render;$('filter').onchange=render;window.addEventListener('hashchange',route);
+
+if(configured){
+  function showRegistration(open){
+    $('login').hidden=open;$('signup').hidden=!open;$('showSignup').hidden=open;
+    $('gate').querySelector('h1').textContent=open?'Регистрация в штабе':'Вход в штаб';
+    $('intro').hidden=open;say('');
+  }
+  $('showSignup').hidden=false;
+  $('showSignup').onclick=()=>showRegistration(true);
+  $('backLogin').onclick=()=>showRegistration(false);
+  $('signup').onsubmit=async e=>{
+    e.preventDefault();const button=e.submitter;button.disabled=true;
+    const form=e.target,data=new FormData(form);
+    try{
+      const name=data.get('name').trim();if(!name)throw Error('Введите имя.');
+      await connectBackend();
+      const email=data.get('email').trim();
+      const result=checked(await db.auth.signUp({email,password:data.get('password'),options:{
+        emailRedirectTo:location.origin+location.pathname,
+        data:{signup_source:'team_site',display_name:name,requested_status:data.get('status')}
+      }}));
+      if(result.session)await db.auth.signOut({scope:'local'});
+      form.reset();showRegistration(false);$('email').value=email;
+      say('Проверьте почту и подтвердите адрес. После одобрения заявки войдите в штаб.');
+    }catch(error){say(error.message);}finally{button.disabled=false;}
+  };
+  if(location.hash.includes('access_token=')){
+    history.replaceState(null,'',location.pathname+location.search);
+    say('Почта подтверждена. После одобрения заявки войдите в штаб.');
+  }
+  async function listRequests(){
+    const box=$('requests');box.replaceChildren();
+    try{
+      const rows=checked(await db.rpc('pending_signups'));
+      if(!rows.length)box.textContent='Новых подтверждённых заявок нет.';
+      for(const row of rows){
+        const line=el('div','','fileRow');
+        line.append(el('span',row.name+' · '+row.email+' · '+statusNames[row.requested_status]));
+        const accept=el('button','Одобрить');
+        accept.onclick=async()=>{
+          accept.disabled=true;
+          try{checked(await db.rpc('approve_signup',{applicant:row.id}));await listRequests();say('Доступ открыт. Участник может войти.');}
+          catch(error){say(error.message);accept.disabled=false;}
+        };
+        line.append(accept);box.append(line);
+      }
+    }catch(error){box.textContent='Не удалось загрузить заявки. Проверьте, выполнен ли signup.sql.';}
+  }
+  $('checkRequests').onclick=listRequests;
+}
