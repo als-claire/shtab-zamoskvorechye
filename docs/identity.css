@@ -16,9 +16,7 @@ body { background: #f7f8f6; color: var(--ink); font-family: Arial, "Segoe UI", s
 header { background: white; color: var(--ink); border-bottom: 3px solid var(--green); min-height: 74px; }
 .brand { gap: 12px; font-size: 19px; font-weight: 800; }
 .brand span { color: #414944; }
-.brand .mark { position: relative; display: inline-block; flex: 0 0 36px; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: conic-gradient(from 306deg, transparent 0 35deg, var(--red) 35deg 360deg); }
-.mark::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: white; }
-.mark::after { content: ""; position: absolute; left: 0; top: -2px; width: 19px; height: 20px; background: var(--green); clip-path: polygon(0 10%, 92% 0, 100% 100%); }
+.brand .mark { display: block; flex: 0 0 36px; width: 36px; height: 36px; object-fit: contain; }
 h1,h2,.metrics strong { font-family: Arial, "Segoe UI", sans-serif; font-weight: 800; letter-spacing: -.045em; }
 h1 { line-height: 1.03; }
 h2 { font-size: clamp(22px, 2.4vw, 30px); }
@@ -111,7 +109,6 @@ body { background:#eee8dd; color:var(--ink); font-family:var(--body-font); line-
 header { background:#e4e6d9; border-bottom:1px solid #b9c3af; padding-inline:max(5vw,calc((100vw - 1180px)/2)); min-height:64px; }
 .brand {font-family:var(--display-font); letter-spacing:-.03em}
 .brand span,.eyebrow {color:var(--deep)}
-.mark::before {background:#e4e6d9}
 main {max-width:1300px; padding:clamp(22px,3vw,46px) clamp(16px,5vw,62px) 60px}
 h1,h2,h3,h4,.metrics strong,#myPoints,.gate-cover strong {font-family:var(--display-font);font-weight:750;letter-spacing:-.035em;text-wrap:balance}
 h1 {font-size:clamp(2.15rem,5.1vw,4.35rem);margin:.1em 0 .45em}
