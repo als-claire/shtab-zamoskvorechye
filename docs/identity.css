@@ -124,8 +124,8 @@ button.link {background:none}
 input,select,textarea {background:#fffaf1;border:1px solid #aeb4a3;border-radius:8px;color:var(--ink)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {outline-color:var(--deep)}
 .metrics article,aside,#filesPage,#gate,dialog,.teamPage {background:var(--paper);border:1px solid var(--line);border-radius:16px}
-.metrics {gap:clamp(8px,2vw,20px)}
-.metrics article {background:#e3e9da;border-top:0;border-left:5px solid var(--green);padding:clamp(14px,2vw,24px)}
+.metrics {width:90%;margin-inline:auto;gap:clamp(7px,1.8vw,18px)}
+.metrics article {background:#e3e9da;border-top:0;border-left:5px solid var(--green);padding:clamp(12.6px,1.8vw,21.6px)}
 .metrics article:nth-child(2){background:#f0e2d5;border-left-color:var(--red)}
 .metrics strong {font-size:clamp(30px,3.8vw,52px);line-height:1.14;font-variant-numeric:tabular-nums}
 .donut span {background:#e3e9da;color:var(--ink)}
