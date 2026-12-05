@@ -93,3 +93,8 @@ nav{flex-wrap:wrap;row-gap:0}.teamPage{background:white;border:1px solid var(--l
 #picker{max-height:210px;overflow:auto}#demoAccounts{margin-top:24px;padding-top:12px;border-top:1px solid var(--line)}
 
 .authTabs{display:flex;gap:4px;padding:4px;background:#edf2ed;border-radius:8px;margin-bottom:16px}.authTabs button{flex:1;background:transparent;color:var(--ink)}.authTabs button[aria-pressed=true]{background:var(--green);color:white}#gate small{color:#4a544e}
+
+.taskActions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.taskCard{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.taskCard h3,.taskCard p{margin:4px 0}.taskCard p{white-space:pre-line}
+#reviewShortcut a{color:var(--green);font-weight:700}

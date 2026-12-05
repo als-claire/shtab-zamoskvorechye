@@ -13,7 +13,7 @@ async function teamRows(table){
   }
 }
 function standings(){
-  const totals=new Map(profiles.map(p=>[p.id,{...p,homes:0,hundredths:0}]));
+  const totals=new Map(profiles.map(p=>[p.id,{...p,homes:0,hundredths:0,taskPoints:0}]));
   for(const h of houses) if(h.visited) for(const id of new Set(h.visitor_ids||[])){
     const person=totals.get(id);if(person)person.homes++;
   }
@@ -21,8 +21,11 @@ function standings(){
     const person=totals.get(w.user_id);
     if(person)person.hundredths+=Math.round(Number(w.hours)*100);
   }
+  for(const task of tasks)if(task.reviewed_by)for(const id of task.recipients){
+    const person=totals.get(id);if(person)person.taskPoints+=task.points;
+  }
   const rows=Array.from(totals.values());
-  for(const row of rows)row.points=(row.homes*1500+row.hundredths)/100;
+  for(const row of rows)row.points=(row.homes*1500+row.hundredths+row.taskPoints*100)/100;
   rows.sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name,'ru'));
   rows.forEach((row,i)=>row.rank=i&&rows[i-1].points===row.points?rows[i-1].rank:i+1);
   return rows;
@@ -32,7 +35,7 @@ function drawTeam(){
   $('ranking').replaceChildren();
   for(const p of rows){
     const tr=el('tr','');
-    for(const value of [p.rank,p.name+(p.removed_at?' (вне штаба)':''),statusNames[p.status],p.homes,fmt(p.hundredths/100),fmt(p.points)])tr.append(el('td',value));
+    for(const value of [p.rank,p.name+(p.removed_at?' (вне штаба)':''),statusNames[p.status],p.homes,fmt(p.hundredths/100),fmt(p.taskPoints),fmt(p.points)])tr.append(el('td',value));
     if(p.id===me)tr.className='myRank';
     $('ranking').append(tr);
   }
@@ -45,9 +48,7 @@ function drawTeam(){
   $('myStatus').textContent=statusNames[mine.status]+(admin?' · Администратор':'');
   $('myPoints').textContent=fmt(mine.points)+' очк.';
   $('myPlace').textContent='Место '+mine.rank+' из '+rows.length+' · Домов '+mine.homes+' · Часов '+fmt(mine.hundredths/100);
-  const own=workLog.filter(w=>w.user_id===me).sort((a,b)=>b.day.localeCompare(a.day));
-  $('history').replaceChildren(...own.map(w=>el('li',w.day.split('-').reverse().join('.')+' · '+w.kind+' · '+fmt(Number(w.hours))+' ч')));
-  $('emptyHistory').hidden=own.length>0;
+  drawTasks();
   $('adminPanel').hidden=!admin;
   $('accessPanel').hidden=demo;
   if(!admin)$('accessList').replaceChildren();
@@ -87,22 +88,6 @@ $('registerForm').onsubmit=async e=>{
     render();say('Профиль зарегистрирован.');
   }catch(err){$('registerDialog').querySelector('.error').textContent=err.message;}
   finally{btn.disabled=false;}
-};
-$('workForm').onsubmit=async e=>{
-  e.preventDefault();const btn=e.submitter;btn.disabled=true;
-  const form=e.target;
-  const record={user_id:me,day:$('workDay').value,kind:$('kind').value,hours:Number($('hours').value)};
-  const fingerprint=JSON.stringify(record);
-  if(form.dataset.fingerprint!==fingerprint){form.dataset.key=crypto.randomUUID();form.dataset.fingerprint=fingerprint;}
-  record.id=form.dataset.key;
-  try{
-    if(!demo){
-      const result=await db.from('team_work').insert(record);
-      if(result.error?.code==='23505')await refresh();else checked(result);
-    }
-    ++epoch;if(!workLog.some(w=>w.id===record.id))workLog.push(record);
-    delete form.dataset.fingerprint;$('hours').value='';drawTeam();say('Часы записаны.');
-  }catch(err){say(err.message);}finally{btn.disabled=false;}
 };
 $('person').onchange=()=>{$('roleEdit').value=profiles.find(p=>p.id===$('person').value).status;};
 $('adminForm').onsubmit=async e=>{

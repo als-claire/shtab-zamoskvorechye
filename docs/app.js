@@ -16,8 +16,8 @@ function checked(result) {
 }
 function route() {
   let page=location.hash.slice(1);
-  if(!['map','materials','profile','rating'].includes(page))page='map';
-  for(const [key,prefix] of [['map','map'],['materials','files'],['profile','profile'],['rating','rating']]){
+  if(!['map','tasks','materials','profile','rating'].includes(page))page='map';
+  for(const [key,prefix] of [['map','map'],['tasks','tasks'],['materials','files'],['profile','profile'],['rating','rating']]){
     $(prefix+'Page').hidden=page!==key;
     if(page===key)$(prefix+'Tab').setAttribute('aria-current','page');
     else $(prefix+'Tab').removeAttribute('aria-current');
@@ -44,9 +44,9 @@ async function refresh() {
     objects.push(...page.filter(x=>x.id));
     if(page.length<100) break;
   }
-  const [people,work,rights]=await Promise.all([teamRows('profiles'),teamRows('team_work'),teamRows('team_admins')]);
+  const [people,work,rights,board]=await Promise.all([teamRows('profiles'),teamRows('team_work'),teamRows('team_admins'),readTaskBoard()]);
   if(token !== epoch) return;
-  profiles=people; workLog=work; admin=rights.some(p=>p.id===me);
+  tasks=board.rows; taskBoardReady=board.ready; profiles=people; workLog=work; admin=rights.some(p=>p.id===me);
   houses = entries; signatures = stat.signatures; signatureGoal = stat.signature_goal;
   files = objects.map(x=>({path:x.name,name:decodeName(x.name),date:x.created_at}));
   render();
